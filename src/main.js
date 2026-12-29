@@ -109,7 +109,7 @@ async function copyText(text){try{await navigator.clipboard.writeText(text);}cat
 function savePalette(){const item={id:Date.now(),name:state.image?.name||'Palette',date:new Date().toLocaleString(),colors:state.palette};state.saved.unshift(item);localStorage.setItem('cp-palettes',JSON.stringify(state.saved));toast(t('savedOk'));renderShell();}
 function exportJSON(){download('color-pro-palette.json',JSON.stringify({source:state.image?.name,createdAt:new Date().toISOString(),colors:state.palette.map(c=>({ ...details(c.rgb),rgbValues:c.rgb,sharePercent:Number(c.share.toFixed(2))}))},null,2),'application/json');}
 function exportPNG(){const c=document.createElement('canvas'),ctx=c.getContext('2d');c.width=1200;c.height=260;ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--panel').trim()||'#fff';ctx.fillRect(0,0,c.width,c.height);const w=1200/state.palette.length;state.palette.forEach((p,i)=>{ctx.fillStyle=rgbHex(p.rgb);ctx.fillRect(i*w,0,w,190);ctx.fillStyle=state.theme==='dark'?'#fff':'#111827';ctx.font='bold 22px sans-serif';ctx.fillText(rgbHex(p.rgb),i*w+18,225);});c.toBlob(b=>download('color-pro-palette.png',b,'image/png'));}
-function paletteCSS(){return ':root {\\n'+state.palette.map((p,i)=>'  --color-'+(i+1)+': '+rgbHex(p.rgb)+';').join('\\n')+'\\n}';}
+function paletteCSS(){return ':root {\n'+state.palette.map((p,i)=>'  --color-'+(i+1)+': '+rgbHex(p.rgb)+';').join('\n')+'\n}';}
 function copyCSS(){copyText(paletteCSS());}
 function exportSVG(){
  const w=1200,h=330,n=state.palette.length,cell=w/n;
