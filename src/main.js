@@ -2,7 +2,8 @@
 import './style.css';
 
 const $ = (s, r=document) => r.querySelector(s);
-const state = { image:null, imageUrl:'', palette:[], saved:JSON.parse(localStorage.getItem('cp-palettes')||'[]'), compareA:null, compareB:null, lang:localStorage.getItem('cp-lang')||'fa', theme:localStorage.getItem('cp-theme')||'dark', eyedrop:false };
+function readStoredPalettes(){try{const value=JSON.parse(localStorage.getItem('cp-palettes')||'[]');return Array.isArray(value)?value:[];}catch{return [];}}
+const state = { image:null, imageUrl:'', palette:[], saved:readStoredPalettes(), compareA:null, compareB:null, lang:localStorage.getItem('cp-lang')||'fa', theme:localStorage.getItem('cp-theme')||'dark', eyedrop:false };
 const fa = {
  brand:'COLOR PRO', sub:'آزمایشگاه حرفه‌ای رنگ', navAnalyze:'تحلیل تصویر', navPalettes:'پالت‌های ذخیره‌شده', navCompare:'مقایسه تصاویر', navAbout:'درباره برنامه',
  uploadTitle:'تصویرت را وارد کن', uploadDesc:'یک تصویر را بکش و رها کن یا از دستگاه انتخاب کن', choose:'انتخاب تصویر', count:'تعداد رنگ‌ها', extract:'استخراج رنگ‌ها',
