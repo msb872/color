@@ -1,1 +1,2 @@
-import { defineConfig } from 'vite';\nexport default defineConfig({ base: './' });\n
+import { defineConfig } from 'vite';
+export default defineConfig({ base: './' });
