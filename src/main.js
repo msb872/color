@@ -91,7 +91,7 @@ function rgbHsl([r,g,b]){r/=255;g/=255;b/=255;const max=Math.max(r,g,b),min=Math
 function rgbHsv([r,g,b]){r/=255;g/=255;b/=255;const max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;let h=0;if(d){if(max===r)h=((g-b)/d)%6;else if(max===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;if(h<0)h+=360;}return [Math.round(h),Math.round(max===0?0:d/max*100),Math.round(max*100)];}
 function rgbCmyk([r,g,b]){const R=r/255,G=g/255,B=b/255,K=1-Math.max(R,G,B);if(K>=1)return [0,0,0,100];return [Math.round((1-R-K)/(1-K)*100),Math.round((1-G-K)/(1-K)*100),Math.round((1-B-K)/(1-K)*100),Math.round(K*100)];}
 function details(rgb){return {hex:rgbHex(rgb),rgb:`rgb(${rgb.join(', ')})`,hsl:`hsl(${rgbHsl(rgb).join(', ')})`,hsv:`hsv(${rgbHsv(rgb).join(', ')})`,cmyk:`cmyk(${rgbCmyk(rgb).join(', ')})`};}
-function resultsMarkup(){return `<div class="results-head"><div><span class="kicker">03 / ANALYSIS</span><h2>${t('palette')}</h2></div><div class="result-actions"><button class="ghost-btn" id="saveBtn">＋ ${t('save')}</button><button class="ghost-btn" id="jsonBtn">↓ JSON</button><button class="ghost-btn" id="pngBtn">▧ PNG</button></div></div>
+function resultsMarkup(){return `<div class="results-head"><div><span class="kicker">03 / ANALYSIS</span><h2>${t('palette')}</h2></div><div class="result-actions"><button class="ghost-btn" id="saveBtn">＋ ${t('save')}</button><button class="ghost-btn" id="jsonBtn">↓ JSON</button><button class="ghost-btn" id="pngBtn">▧ PNG</button><button class="ghost-btn" id="svgBtn">◇ SVG</button><button class="ghost-btn" id="cssBtn">⧉ CSS</button><button class="ghost-btn" id="pdfBtn">▤ PDF</button></div></div>
  <div class="palette-grid">${state.palette.map((c,i)=>{const d=details(c.rgb);return `<article class="color-card"><button class="swatch" style="--swatch:${d.hex}" data-copy="${d.hex}" aria-label="Copy ${d.hex}"><span class="swatch-index">${String(i+1).padStart(2,'0')}</span><span class="copy-hint">⧉</span></button><div class="color-meta"><b>${d.hex}</b><span>${t('percent')} ${c.share.toFixed(1)}%</span><div class="share-track"><i style="width:${c.share}%"></i></div></div></article>`;}).join('')}</div>
  <div class="detail-layout"><section class="panel detail-panel"><div class="section-heading"><div><span class="kicker">04 / COLOR DATA</span><h2>${t('models')}</h2></div></div><div class="model-table">${state.palette.map((c,i)=>{const d=details(c.rgb);return `<div class="model-row"><span class="model-color" style="background:${d.hex}"></span><b>${d.hex}</b><span>${d.rgb}</span><span>${d.hsl}</span><span>${d.hsv}</span><span>${d.cmyk}</span><button class="copy-btn" data-copy="${d.hex}">⧉</button></div>`;}).join('')}</div></section>
  <section class="panel harmony-panel"><div class="section-heading"><div><span class="kicker">05 / COLOR THEORY</span><h2>${t('harmony')}</h2></div></div><div id="harmonyContent">${harmonyMarkup()}</div></section></div>`;}
@@ -101,11 +101,28 @@ function bindResults(){
  if($('#saveBtn'))$('#saveBtn').onclick=savePalette;
  if($('#jsonBtn'))$('#jsonBtn').onclick=exportJSON;
  if($('#pngBtn'))$('#pngBtn').onclick=exportPNG;
+ if($('#svgBtn'))$('#svgBtn').onclick=exportSVG;
+ if($('#cssBtn'))$('#cssBtn').onclick=copyCSS;
+ if($('#pdfBtn'))$('#pdfBtn').onclick=printPalette;
 }
 async function copyText(text){try{await navigator.clipboard.writeText(text);}catch{const x=document.createElement('textarea');x.value=text;document.body.append(x);x.select();document.execCommand('copy');x.remove();}toast(t('copied'));}
 function savePalette(){const item={id:Date.now(),name:state.image?.name||'Palette',date:new Date().toLocaleString(),colors:state.palette};state.saved.unshift(item);localStorage.setItem('cp-palettes',JSON.stringify(state.saved));toast(t('savedOk'));renderShell();}
 function exportJSON(){download('color-pro-palette.json',JSON.stringify({source:state.image?.name,createdAt:new Date().toISOString(),colors:state.palette.map(c=>({ ...details(c.rgb),rgbValues:c.rgb,sharePercent:Number(c.share.toFixed(2))}))},null,2),'application/json');}
 function exportPNG(){const c=document.createElement('canvas'),ctx=c.getContext('2d');c.width=1200;c.height=260;ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--panel').trim()||'#fff';ctx.fillRect(0,0,c.width,c.height);const w=1200/state.palette.length;state.palette.forEach((p,i)=>{ctx.fillStyle=rgbHex(p.rgb);ctx.fillRect(i*w,0,w,190);ctx.fillStyle=state.theme==='dark'?'#fff':'#111827';ctx.font='bold 22px sans-serif';ctx.fillText(rgbHex(p.rgb),i*w+18,225);});c.toBlob(b=>download('color-pro-palette.png',b,'image/png'));}
+function paletteCSS(){return ':root {\\n'+state.palette.map((p,i)=>'  --color-'+(i+1)+': '+rgbHex(p.rgb)+';').join('\\n')+'\\n}';}
+function copyCSS(){copyText(paletteCSS());}
+function exportSVG(){
+ const w=1200,h=330,n=state.palette.length,cell=w/n;
+ const blocks=state.palette.map((p,i)=>{const hex=rgbHex(p.rgb),x=i*cell;return '<rect x="'+x+'" y="0" width="'+cell+'" height="220" fill="'+hex+'"/><text x="'+(x+18)+'" y="260" font-size="22" font-family="Arial" fill="'+(rgbHsl(p.rgb)[2]>55?'#172033':'#ffffff')+'">'+hex+'</text><text x="'+(x+18)+'" y="292" font-size="15" font-family="Arial" fill="#7b8495">'+p.share.toFixed(1)+'%</text>';}).join('');
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'"><rect width="100%" height="100%" fill="'+(state.theme==='dark'?'#121a2c':'#ffffff')+'"/>'+blocks+'</svg>';
+ download('color-pro-palette.svg',svg,'image/svg+xml');
+}
+function printPalette(){
+ const rows=state.palette.map((p,i)=>{const d=details(p.rgb);return '<tr><td><span style="display:inline-block;width:34px;height:22px;background:'+d.hex+';vertical-align:middle;border:1px solid #aaa"></span></td><td>'+d.hex+'</td><td>'+d.rgb+'</td><td>'+d.hsl+'</td><td>'+p.share.toFixed(1)+'%</td></tr>';}).join('');
+ const w=window.open('','_blank');if(!w){toast(state.lang==='fa'?'اجازه بازشدن پنجره چاپ را بدهید':'Allow the print window');return;}
+ w.document.write('<!doctype html><html lang="'+state.lang+'"><meta charset="utf-8"><title>COLOR PRO</title><style>body{font-family:Arial,sans-serif;padding:30px;color:#172033}h1{font-size:24px}table{border-collapse:collapse;width:100%;margin-top:24px}td,th{border:1px solid #ddd;padding:12px;text-align:left;font-size:13px}th{background:#f2f4f8}</style><h1>COLOR PRO · '+(state.lang==='fa'?'گزارش پالت رنگ':'Color palette report')+'</h1><p>'+new Date().toLocaleString()+'</p><table><thead><tr><th>Color</th><th>HEX</th><th>RGB</th><th>HSL</th><th>Share</th></tr></thead><tbody>'+rows+'</tbody></table><script>window.onload=()=>window.print()<\\/script></html>');
+ w.document.close();
+}
 function download(name,data,type){const blob=data instanceof Blob?data:new Blob([data],{type});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
 function samplePixel(e){if(!state.eyedrop)return;const img=e.currentTarget,rect=img.getBoundingClientRect(),x=Math.round((e.clientX-rect.left)/rect.width*img.naturalWidth),y=Math.round((e.clientY-rect.top)/rect.height*img.naturalHeight),c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const ctx=c.getContext('2d');ctx.drawImage(img,0,0);const rgb=[...ctx.getImageData(x,y,1,1).data].slice(0,3);state.palette.unshift({rgb,share:0});state.palette=state.palette.slice(0,30);state.eyedrop=false;renderAnalyze();toast(rgbHex(rgb));}
 function renderSaved(){
